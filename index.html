@@ -312,7 +312,7 @@ const SUBJECTS = [
 /* ── 추천 사이트: 다른 사람이 만든 유용한 웹사이트 ──
    목록은 data/shared-sites.json 에 있어요. 맨 위 '➕ 추천 사이트 등록' 버튼으로 추가·삭제하면
    선생님 열쇠(GitHub 토큰)로 이 파일이 바로 고쳐지고, 1~2분 뒤 모든 사람에게 보여요. */
-const REPO = "Choipro2/edu_archive", BRANCH = "main", SHARED_FILE = "data/shared-sites.json";
+const REPO = "Choipro2/choi-class-apps", BRANCH = "main", SHARED_FILE = "data/shared-sites.json";
 const SHARED_ICONS = {"사회":"🌏","국어·글쓰기":"📖","수학":"🔢","과학":"🔬","예체능":"🎨","창체·진로":"🌟","생활·인성":"💛","수업도구":"🧰"};
 let shared = [];
 const all = () => [...DATA.items, ...DATA.links, ...shared];
@@ -496,7 +496,7 @@ async function saveShared(change, message){
   applyShared(data.sites);
 }
 const errText = e => e.status===401 ? "열쇠가 맞지 않거나 기한이 지났어요. 아래 '열쇠 새로 넣기'를 눌러 새 열쇠를 넣어 주세요."
-  : (e.status===403||e.status===404) ? "이 열쇠에는 오늘의 교실 저장소를 고칠 권한이 없어요. 열쇠를 만들 때 edu_archive 저장소와 Contents 'Read and write'를 골랐는지 확인해 주세요."
+  : (e.status===403||e.status===404) ? "이 열쇠에는 오늘의 교실 저장소를 고칠 권한이 없어요. 열쇠를 만들 때 choi-class-apps 저장소와 Contents 'Read and write'를 골랐는지 확인해 주세요."
   : e.status===409 ? "동시에 다른 저장이 있었어요. 한 번만 더 눌러 주세요."
   : "인터넷 연결을 확인하고 다시 눌러 주세요. ("+e.message+")";
 
