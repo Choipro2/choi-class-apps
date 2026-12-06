@@ -1,6 +1,6 @@
-<title>오늘의 교실 (by.초이프로쌤)</title>
+<title>오늘의 교실 (by.초이쌤)</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="초이프로쌤이 직접 만든 초등 수업용 웹앱 모음">
+<meta name="description" content="초이쌤이 직접 만든 초등 수업용 웹앱 모음">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
@@ -66,7 +66,7 @@ a{color:inherit}
 .chalk{position:absolute;bottom:10px;height:8px;width:34px;border-radius:4px;z-index:1}
 .chalk.y{right:16%;background:var(--chalk-y)} .chalk.p{right:calc(16% + 44px);background:var(--chalk-p);width:24px} .chalk.w{left:14%;background:#fff;width:28px}
 .board-inner{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:end}
-.mascot{display:block;width:clamp(200px,24vw,270px);height:auto;margin-bottom:-14px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25));transform:rotate(2deg);transition:transform .3s ease;position:relative;z-index:2}
+.mascot{display:block;border-radius:18px;border:4px solid #fff;width:clamp(200px,24vw,270px);height:auto;margin-bottom:-14px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25));transform:rotate(2deg);transition:transform .3s ease;position:relative;z-index:2}
 .mascot:hover{transform:rotate(-2deg) translateY(-4px)}
 .board-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px;opacity:.9}
 .board h1{
@@ -265,11 +265,11 @@ dialog.reg::backdrop{background:rgba(30,25,20,.55)}
     <div class="board-top"><span id="today">오늘</span><span class="stars">☆ 오늘도 즐겁게 ☆</span><button class="addbtn" id="addbtn" type="button">➕ 추천 사이트 등록</button></div>
     <div class="board-inner">
       <div>
-        <h1>오늘의 교실<span class="by">by.초이프로쌤</span></h1>
+        <h1>오늘의 교실<span class="by">by.초이쌤</span></h1>
         <p>교실에서 바로 열어 쓰는 수업 놀이터예요. 과목을 고르거나, 하고 싶은 활동을 찾아보세요!</p>
         <div class="stats" id="stats"></div>
       </div>
-      <img class="mascot" src="images/ttokjina.webp" width="600" height="573" alt="초이프로쌤 캐릭터">
+      <img class="mascot" src="images/choissam.webp" width="600" height="600" alt="초이쌤 캐릭터">
     </div>
     <i class="chalk w"></i><i class="chalk p"></i><i class="chalk y"></i>
   </div>
@@ -289,7 +289,7 @@ dialog.reg::backdrop{background:rgba(30,25,20,.55)}
 <dialog class="reg" id="reg" aria-labelledby="reg-h"><div class="reg-in" id="reg-in"></div></dialog>
 
 <footer class="wrap">
-  <span>✏️ 초이프로쌤의 오늘의 교실 · 수업 자료는 교육용으로 자유롭게 활용해 주세요.<br>🌐 '추천 사이트'는 다른 선생님과 기관이 만든 사이트예요. 저작권은 각 제작자에게 있어요.</span>
+  <span>✏️ 초이쌤의 오늘의 교실 · 수업 자료는 교육용으로 자유롭게 활용해 주세요.<br>🌐 '추천 사이트'는 다른 선생님과 기관이 만든 사이트예요. 저작권은 각 제작자에게 있어요.</span>
   <button class="theme" id="theme" type="button">🌙 화면 밝기 바꾸기</button>
 </footer>
 
@@ -363,7 +363,7 @@ function card(it, i){
 }
 const FCOLORS = {"maeum":7, "chosun-talk":1, "socrates-talk":3};
 function featured(){
-  return `<section class="feature" aria-labelledby="f-h"><div class="fhead"><h2 id="f-h">✨ 새로 나온 AI 친구들</h2><span class="new">NEW</span><p>초이프로쌤이 새로 만든 대화형 앱이에요. 눌러서 바로 만나 보세요!</p></div>
+  return `<section class="feature" aria-labelledby="f-h"><div class="fhead"><h2 id="f-h">✨ 새로 나온 AI 친구들</h2><span class="new">NEW</span><p>초이쌤이 새로 만든 대화형 앱이에요. 눌러서 바로 만나 보세요!</p></div>
   <div class="fgrid">${DATA.featured.map((f,i)=>`<a class="fcard" href="${esc(f.url)}" target="_blank" rel="noopener" style="${vars(FCOLORS[f.slug]||2)};--hov:${i%2?.6:-.6}deg">
     ${thumb(f)}
     <div class="ft"><span class="ficon" aria-hidden="true">${f.icon}</span><h3>${esc(f.title)}</h3><span class="ftag">${esc(f.tag)}</span></div>
@@ -519,7 +519,7 @@ const closeBtn = `<button class="x" type="button" aria-label="닫기" onclick="t
 
 function drawKey(){
   regIn.innerHTML = `${closeBtn}<h2 id="reg-h">🔑 선생님 열쇠 넣기</h2>
-  <p class="lead">추천 사이트 등록은 초이프로쌤만 할 수 있어요. 처음 한 번만 '선생님 열쇠'를 넣으면, 다음부터는 이 컴퓨터에서 바로 등록할 수 있어요.</p>
+  <p class="lead">추천 사이트 등록은 초이쌤만 할 수 있어요. 처음 한 번만 '선생님 열쇠'를 넣으면, 다음부터는 이 컴퓨터에서 바로 등록할 수 있어요.</p>
   <div class="keybox"><b>열쇠 만드는 법 (5분)</b>
     <ol>
       <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">여기를 눌러 GitHub 열쇠 만들기 화면</a>을 열어요. (GitHub에 로그인돼 있어야 해요)</li>
