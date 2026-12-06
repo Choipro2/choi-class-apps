@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>오늘의 교실 (by.똑지나쌤)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="똑지나쌤이 직접 만든 초등 수업용 웹앱 모음">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+/* Layout: 칠판(오늘의 교실) 아래로 공책 모눈 위에 과목별 스티커 카드가 붙어 있는 교실 게시판 */
+:root{
+  --paper:#fffaf0; --grid:#e3ecf7; --ink:#3a3029; --muted:#7d6f63; --card:#ffffff; --line:#efe4d4;
+  --board:#2f5d4e; --board-ink:#f7f3e8; --chalk-y:#ffe58a; --chalk-p:#ffb3c7; --chalk-b:#a9dcff; --frame:#b98552;
+  --focus:#ff8a5b;
+  --display:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --body:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  /* 과목 색: 진한 색(글자) / 연한 색(배경) */
+  --s1:#d9822b; --s1l:#ffefd9;  /* 사회 */
+  --s2:#e0587a; --s2l:#ffe4ec;  /* 국어 */
+  --s3:#3f7fd6; --s3l:#e1eeff;  /* 수학 */
+  --s4:#2e9a6a; --s4l:#dcf5e8;  /* 과학 */
+  --s5:#8d5ad6; --s5l:#efe5ff;  /* 예체능 */
+  --s6:#d0752f; --s6l:#fff0c9;  /* 창체 */
+  --s7:#2b9bb0; --s7l:#d9f3f7;  /* 생활 */
+  --s8:#6d7a88; --s8l:#e9edf1;  /* 도구 */
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#1f2228; --grid:#2a2f38; --ink:#f3ece2; --muted:#b5a99c; --card:#2a2c33; --line:#3a3c44;
+    --board:#24463b; --board-ink:#f2eee2; --frame:#7d5a38; --focus:#ffa37f;
+    --s1:#f2a557; --s1l:#3d2f22; --s2:#f58aa5; --s2l:#3e2730; --s3:#7fb0f5; --s3l:#22304a;
+    --s4:#6fd1a2; --s4l:#1f3a2e; --s5:#bb95f2; --s5l:#33284a; --s6:#f2b067; --s6l:#3d3220;
+    --s7:#6fcfe0; --s7l:#1e3a40; --s8:#a9b5c2; --s8l:#2f343b;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#1f2228; --grid:#2a2f38; --ink:#f3ece2; --muted:#b5a99c; --card:#2a2c33; --line:#3a3c44;
+  --board:#24463b; --board-ink:#f2eee2; --frame:#7d5a38; --focus:#ffa37f;
+  --s1:#f2a557; --s1l:#3d2f22; --s2:#f58aa5; --s2l:#3e2730; --s3:#7fb0f5; --s3l:#22304a;
+  --s4:#6fd1a2; --s4l:#1f3a2e; --s5:#bb95f2; --s5l:#33284a; --s6:#f2b067; --s6l:#3d3220;
+  --s7:#6fcfe0; --s7l:#1e3a40; --s8:#a9b5c2; --s8l:#2f343b;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6;
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px;
+}
+a{color:inherit}
+.wrap{max-width:1140px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:12px}
+
+/* 칠판 */
+.hero{padding-block:28px 8px}
+.board{
+  position:relative;background:var(--board);color:var(--board-ink);
+  border:12px solid var(--frame);border-radius:22px;padding:28px clamp(18px,4vw,44px) 40px;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.25),0 8px 0 rgba(0,0,0,.08);
+  overflow:hidden;
+}
+.board::after{ /* 분필 받침대 */
+  content:"";position:absolute;left:8%;right:8%;bottom:0;height:10px;background:var(--frame);border-radius:6px 6px 0 0;
+}
+.chalk{position:absolute;bottom:10px;height:8px;width:34px;border-radius:4px;z-index:1}
+.chalk.y{right:16%;background:var(--chalk-y)} .chalk.p{right:calc(16% + 44px);background:var(--chalk-p);width:24px} .chalk.w{left:14%;background:#fff;width:28px}
+.board-inner{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:end}
+.mascot{display:block;width:clamp(200px,24vw,270px);height:auto;margin-bottom:-14px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25));transform:rotate(2deg);transition:transform .3s ease;position:relative;z-index:2}
+.mascot:hover{transform:rotate(-2deg) translateY(-4px)}
+.board-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px;opacity:.9}
+.board h1{
+  margin:14px 0 4px;font-family:var(--display);font-weight:400;letter-spacing:-.01em;
+  font-size:clamp(40px,8vw,72px);line-height:1.1;text-wrap:balance;
+  text-shadow:0 0 1px rgba(255,255,255,.4);
+}
+.board h1 .by{display:inline-block;font-size:.36em;color:var(--chalk-y);transform:rotate(-4deg);margin-left:.3em;vertical-align:middle}
+.board p{margin:0;max-width:34em;font-size:17px;opacity:.92}
+.board .stars{color:var(--chalk-y)}
+.stats{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.stats span{border:2px dashed rgba(255,255,255,.35);border-radius:999px;padding:4px 14px;font-size:15px}
+.stats b{font-family:var(--display);font-weight:400;font-size:19px;color:var(--chalk-b);margin-right:2px}
+
+/* 검색 + 과목 시간표 */
+.controls{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;padding-block:12px;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(6px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.searchbox{position:relative}
+.searchbox span{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:20px;pointer-events:none}
+.search{
+  width:100%;font:inherit;font-size:17px;padding:13px 18px 13px 48px;border:3px solid var(--line);border-radius:18px;
+  background:var(--card);color:var(--ink);outline:none;
+}
+.search:focus{border-color:var(--focus)}
+.chips{display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:none;font-family:var(--display);font-size:16px;padding:7px 15px 6px;border-radius:14px;cursor:pointer;
+  border:2px solid var(--c,var(--line));background:var(--card);color:var(--c,var(--ink));
+  transition:transform .12s ease;
+}
+.chip:hover{transform:translateY(-2px)}
+.chip[aria-pressed="true"]{background:var(--c,var(--ink));color:var(--card);border-color:var(--c,var(--ink))}
+
+/* 과목 영역 */
+section.subject{padding-block:26px 6px}
+.shead{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.badge{
+  display:grid;place-items:center;width:46px;height:46px;border-radius:14px;font-size:24px;
+  background:var(--cl);border:2px solid var(--c);transform:rotate(-6deg)
+}
+.shead h2{margin:0;font-family:var(--display);font-weight:400;font-size:28px;color:var(--c)}
+.shead .count{font-family:var(--display);font-size:15px;color:var(--muted);background:var(--card);border:2px solid var(--line);border-radius:999px;padding:1px 10px}
+.shead .intro{margin-left:auto;font-size:15px;color:var(--c);text-decoration:none;border-bottom:2px dotted var(--c);padding-bottom:1px}
+.shead .intro:hover{opacity:.75}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.card{
+  position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;
+  padding:22px 18px 16px;background:var(--card);border:2px solid var(--line);border-radius:22px;
+  text-decoration:none;box-shadow:0 4px 0 var(--line);
+  transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;
+}
+.card::before{ /* 마스킹테이프 */
+  content:"";position:absolute;top:-9px;left:50%;width:62px;height:18px;margin-left:-31px;
+  background:var(--cl);border:1px dashed var(--c);opacity:.9;transform:rotate(var(--tilt,-3deg));border-radius:3px;
+}
+.card:hover{transform:translateY(-4px) rotate(var(--hov,-.6deg));border-color:var(--c);box-shadow:0 8px 0 var(--cl)}
+.card .top{display:flex;align-items:center;gap:12px}
+.icon{
+  flex:none;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;
+  font-size:30px;line-height:1;background:var(--cl);border:2px solid var(--c);
+}
+.card .tag{font-family:var(--display);font-size:14px;color:var(--c);background:var(--cl);border-radius:999px;padding:1px 10px;align-self:flex-start}
+.card h3{margin:2px 0 0;font-family:var(--display);font-weight:400;font-size:20px;line-height:1.3;text-wrap:balance}
+.card p{margin:0;font-size:15px;color:var(--muted)}
+.card .note{margin-top:auto;padding-top:8px;font-size:13px;color:var(--muted)}
+.card .note::before{content:"📝 "}
+.card .ext{margin-top:auto;padding-top:8px;font-size:13px;color:var(--c)}
+.empty{padding:48px 0;text-align:center;color:var(--muted);font-size:18px}
+.empty b{display:block;font-size:44px}
+
+footer{margin-top:44px;padding-block:22px 40px;border-top:3px dashed var(--line);color:var(--muted);font-size:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.theme{font:inherit;font-size:14px;background:var(--card);border:2px solid var(--line);color:var(--ink);border-radius:999px;padding:5px 14px;cursor:pointer}
+
+/* 썸네일 */
+.thumb{position:relative;display:block;margin:0 0 6px;border-radius:14px;overflow:hidden;border:2px solid var(--line);aspect-ratio:16/10;background:var(--cl)}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center;transition:transform .3s ease}
+.card:hover .thumb img{transform:scale(1.04)}
+.thumb + .top{margin-top:-34px;padding-left:10px;position:relative;z-index:1}
+.thumb + .top .icon{box-shadow:0 3px 0 var(--line)}
+.thumb + .top .tag{margin-top:26px}
+.card .done{position:absolute;top:10px;right:10px;z-index:2;background:var(--card);color:#d33c3c;border:3px double #d33c3c;border-radius:50%;width:54px;height:54px;display:grid;place-items:center;font-family:var(--display);font-size:13px;line-height:1.1;text-align:center;transform:rotate(-14deg)}
+
+/* 새로 나온 AI 친구들 */
+.feature{padding-block:26px 4px}
+.fhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.fhead h2{margin:0;font-family:var(--display);font-weight:400;font-size:30px}
+.new{font-family:var(--display);font-size:14px;color:#fff;background:#e0587a;border-radius:8px;padding:3px 9px;transform:rotate(-6deg)}
+.fhead p{margin:0;color:var(--muted);flex-basis:100%}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.fcard{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0;padding:14px 14px 18px;background:var(--card);border:3px solid var(--c);border-radius:26px;text-decoration:none;box-shadow:0 6px 0 var(--c);transition:transform .15s ease}
+.fcard:hover{transform:translateY(-5px) rotate(var(--hov,-.6deg))}
+.fcard .thumb{border-color:var(--cl);border-width:3px;border-radius:18px}
+.fcard .ft{display:flex;align-items:center;gap:10px;padding:0 4px}
+.fcard .ficon{font-size:30px}
+.fcard h3{margin:0;font-family:var(--display);font-weight:400;font-size:25px}
+.fcard .ftag{margin-left:auto;font-family:var(--display);font-size:13px;color:var(--c);background:var(--cl);border-radius:999px;padding:2px 10px}
+.fcard p{margin:0;padding:0 4px;color:var(--muted);font-size:15.5px}
+.fcard .go{align-self:flex-start;margin:4px 4px 0;font-family:var(--display);font-size:16px;color:#fff;background:var(--c);border-radius:999px;padding:7px 16px}
+
+/* 역사 탐험관 */
+.hist{margin-top:30px;padding:24px clamp(14px,3vw,30px) 28px;background:var(--card);border:3px solid var(--s1);border-radius:28px;box-shadow:0 6px 0 var(--s1l);--c:var(--s1);--cl:var(--s1l)}
+.hist .fhead h2{color:var(--s1)}
+.passport{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px;padding:10px 14px;border:2px dashed var(--s1);border-radius:16px;background:var(--s1l)}
+.passport b{font-family:var(--display);font-weight:400;font-size:17px}
+.passport .seals{display:flex;gap:5px;flex-wrap:wrap}
+.passport .seals i{width:22px;height:22px;border-radius:50%;border:2px dashed var(--muted);opacity:.5;font-style:normal;font-size:12px;display:grid;place-items:center}
+.passport .seals i.on{border:2px solid #d33c3c;background:#fff0f0;opacity:1}
+.passport small{color:var(--muted)}
+.timeline{position:relative;display:flex;gap:8px;overflow-x:auto;padding:6px 2px 10px;margin-bottom:14px;scrollbar-width:none}
+.timeline::-webkit-scrollbar{display:none}
+.era{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:0;font:inherit;text-align:left;cursor:pointer;padding:8px 14px;border-radius:16px;border:2px solid var(--line);background:var(--paper);color:var(--ink)}
+.era b{font-family:var(--display);font-weight:400;font-size:16px}
+.era small{font-size:12px;color:var(--muted)}
+.era[aria-pressed="true"]{background:var(--s1);border-color:var(--s1);color:#fff}
+.era[aria-pressed="true"] small{color:#fff;opacity:.85}
+.eralabel{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:8px 0 -4px;font-family:var(--display);font-size:20px;color:var(--s1)}
+.eralabel small{font-family:var(--body);font-size:13px;color:var(--muted)}
+
+/* 추천 사이트 (다른 선생님·기관이 만든 사이트) */
+.card.shared{border-style:dashed;border-color:color-mix(in srgb,var(--c) 55%,var(--line))}
+.card.shared::before{background:repeating-linear-gradient(90deg,var(--cl) 0 8px,var(--card) 8px 12px)}
+.card .ribbon{position:absolute;top:12px;right:12px;font-family:var(--display);font-size:12.5px;color:var(--c);background:var(--card);border:2px solid var(--c);border-radius:999px;padding:1px 9px;transform:rotate(4deg)}
+.siteface{display:grid;place-items:center;gap:2px;margin:0 0 6px;border-radius:14px;border:2px dashed var(--c);aspect-ratio:16/7;background:var(--cl);color:var(--c);text-align:center;padding:8px}
+.siteface b{font-size:40px;line-height:1}
+.siteface small{font-family:var(--display);font-size:14px;opacity:.85;word-break:break-all}
+.siteface + .top .tag{margin-top:0}
+.credit{margin-top:auto;padding:9px 11px;border-radius:12px;background:var(--paper);border:1px solid var(--line);font-size:13.5px;line-height:1.5;color:var(--ink)}
+.credit div{display:flex;gap:6px;min-width:0}
+.credit span{flex:none;color:var(--muted)}
+.credit em{font-style:normal;min-width:0;overflow-wrap:anywhere}
+.card.shared .ext{margin-top:0;padding-top:4px}
+.shared-note{margin:0 0 14px;padding:10px 14px;border:2px dashed var(--line);border-radius:14px;background:var(--card);color:var(--muted);font-size:14.5px}
+
+/* 자료 등록 */
+.board-top{align-items:center}
+.addbtn{font-family:var(--display);font-size:15px;color:#2f3a33;background:var(--chalk-y);border:0;border-radius:999px;padding:6px 14px 5px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.25);transition:transform .12s ease}
+.addbtn:hover{transform:translateY(-2px) rotate(-2deg)}
+dialog.reg{width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:3px solid var(--frame);border-radius:24px;background:var(--paper);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog.reg::backdrop{background:rgba(30,25,20,.55)}
+.reg-in{position:relative;padding:20px clamp(16px,4vw,28px) 24px}
+.reg h2{margin:0 0 4px;padding-right:36px;font-family:var(--display);font-weight:400;font-size:26px}
+.reg .lead{margin:0 0 14px;color:var(--muted);font-size:14.5px}
+.reg .x{position:absolute;top:12px;right:14px;font-size:22px;background:none;border:0;color:var(--muted);cursor:pointer;padding:4px 8px}
+.reg form{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.reg label{display:flex;flex-direction:column;gap:3px;font-family:var(--display);font-size:15px;min-width:0}
+.reg label.full{grid-column:1/-1}
+.reg label small{font-family:var(--body);color:var(--muted);font-size:12.5px}
+.reg input,.reg select{font:inherit;font-family:var(--body);font-size:16px;padding:9px 12px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-width:0;width:100%}
+.reg input:focus,.reg select:focus{border-color:var(--focus);outline:none}
+.reg .req{color:#d33c3c}
+.reg .pv{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,260px);justify-content:center;padding:18px 0 4px}
+.reg .pv .card{pointer-events:none}
+.reg .row{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.reg .btn{font-family:var(--display);font-size:17px;border-radius:999px;padding:9px 20px 8px;cursor:pointer;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.reg .btn.go{background:var(--board);border-color:var(--board);color:#fff}
+.reg .btn:disabled{opacity:.5;cursor:wait}
+.reg .msg{grid-column:1/-1;margin:0;padding:10px 14px;border-radius:12px;font-size:14.5px;display:none}
+.reg .msg.ok{display:block;background:#e3f6ea;color:#1f6b3d}
+.reg .msg.err{display:block;background:#fde8e8;color:#9b2c2c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .reg .msg.ok{background:#1f3a2e;color:#9be0b7}:root:not([data-theme="light"]) .reg .msg.err{background:#4a2323;color:#f5b5b5}}
+:root[data-theme="dark"] .reg .msg.ok{background:#1f3a2e;color:#9be0b7}
+:root[data-theme="dark"] .reg .msg.err{background:#4a2323;color:#f5b5b5}
+.reg ol{margin:6px 0 10px;padding-left:22px;font-size:14.5px}
+.reg ol li{margin:4px 0}
+.reg ol a{color:var(--s3)}
+.reg code{font-size:13px;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:0 5px}
+.reg .keybox{padding:14px;border:2px dashed var(--frame);border-radius:16px;background:var(--card);margin-bottom:14px}
+.reg .keybox b{font-weight:700}
+.reg .keybox > b{font-family:var(--display);font-weight:400;font-size:18px}
+.reg .keybox small{color:var(--muted)}
+.reg .mine{margin-top:18px;border-top:2px dashed var(--line);padding-top:12px}
+.reg .mine h3{margin:0 0 6px;font-family:var(--display);font-weight:400;font-size:18px}
+.reg .mine ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.reg .mine li{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:14.5px}
+.reg .mine li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.reg .mine li small{color:var(--muted)}
+.reg .mine li button{flex:none;font:inherit;font-size:13px;border:1px solid var(--line);background:var(--paper);color:#c0392b;border-radius:999px;padding:2px 10px;cursor:pointer}
+.reg .linkbtn{background:none;border:0;padding:0;font:inherit;font-size:13px;color:var(--muted);text-decoration:underline;cursor:pointer}
+@media (max-width:520px){.reg form{grid-template-columns:1fr}}
+
+@media (max-width:520px){
+  .board{border-width:9px;padding-top:20px}
+  .icon{width:50px;height:50px;font-size:26px}
+}
+@media (max-width:720px){
+  .board-inner{grid-template-columns:1fr}
+  .mascot{width:190px;justify-self:center;margin:6px 0 -8px}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} .card:hover,.chip:hover{transform:none} }
+</style>
+
+<header class="hero wrap">
+  <div class="board">
+    <div class="board-top"><span id="today">오늘</span><span class="stars">☆ 오늘도 즐겁게 ☆</span><button class="addbtn" id="addbtn" type="button">➕ 추천 사이트 등록</button></div>
+    <div class="board-inner">
+      <div>
+        <h1>오늘의 교실<span class="by">by.똑지나쌤</span></h1>
+        <p>교실에서 바로 열어 쓰는 수업 놀이터예요. 과목을 고르거나, 하고 싶은 활동을 찾아보세요!</p>
+        <div class="stats" id="stats"></div>
+      </div>
+      <img class="mascot" src="images/ttokjina.webp" width="600" height="573" alt="똑지나쌤 캐릭터">
+    </div>
+    <i class="chalk w"></i><i class="chalk p"></i><i class="chalk y"></i>
+  </div>
+</header>
+
+<div class="wrap" id="top"></div>
+
+<div class="controls">
+  <div class="wrap">
+    <div class="searchbox"><span aria-hidden="true">🔍</span><input class="search" id="q" type="search" placeholder="무엇을 배워 볼까요? (예: 독도, 토의, 속력)" aria-label="활동 찾기"></div>
+    <div class="chips" id="chips" role="group" aria-label="과목 고르기"></div>
+  </div>
+</div>
+
+<main class="wrap" id="list"></main>
+
+<dialog class="reg" id="reg" aria-labelledby="reg-h"><div class="reg-in" id="reg-in"></div></dialog>
+
+<footer class="wrap">
+  <span>✏️ 똑지나쌤의 오늘의 교실 · 수업 자료는 교육용으로 자유롭게 활용해 주세요.<br>🌐 '추천 사이트'는 다른 선생님과 기관이 만든 사이트예요. 저작권은 각 제작자에게 있어요.</span>
+  <button class="theme" id="theme" type="button">🌙 화면 밝기 바꾸기</button>
+</footer>
+
+<script>
+const DATA = {"items": [{"slug": "korea-land-trip", "subject": "사회", "sub": "지리", "title": "신나는 우리 국토 탐험대", "desc": "지형 스탬프를 모으며 국토 여행을 계획해요.", "note": "", "icon": "🗺️", "url": "apps/korea-land-trip.html", "thumb": "images/thumbs/korea-land-trip.webp", "era": null}, {"slug": "dokdo", "subject": "사회", "sub": "지리", "title": "독도 자기주도 학습 탐험대", "desc": "공신력 있는 자료로 독도를 스스로 탐구해요.", "note": "", "icon": "🏝️", "url": "apps/dokdo.html", "thumb": "images/thumbs/dokdo.webp", "era": null}, {"slug": "local-rights-map", "subject": "사회", "sub": "인권·법", "title": "우리 지역 인권지도 만들기", "desc": "부산 연제구 백지도 위에 우리 동네 권리를 찾아 표시해요.", "note": "", "icon": "📍", "url": "apps/local-rights-map.html", "thumb": "images/thumbs/local-rights-map.webp", "era": null}, {"slug": "three-kingdoms-relics", "subject": "사회", "sub": "역사", "title": "삼국시대 유물 학습관", "desc": "고구려·백제·신라 유물과 장소를 탐험해요.", "note": "", "icon": "🏺", "url": "apps/three-kingdoms-relics.html", "thumb": "images/thumbs/three-kingdoms-relics.webp", "era": "samguk"}, {"slug": "bulguksa", "subject": "사회", "sub": "역사", "title": "불국사와 석굴암 탐험", "desc": "신라 문화유산의 우수성을 알아봐요.", "note": "", "icon": "🛕", "url": "apps/bulguksa.html", "thumb": "images/thumbs/bulguksa.webp", "era": "samguk"}, {"slug": "goryeo-culture", "subject": "사회", "sub": "역사", "title": "고려 과학기술·문화 탐구", "desc": "고려청자, 금속활자, 팔만대장경, 직지 조사 보고서.", "note": "", "icon": "📜", "url": "apps/goryeo-culture.html", "thumb": "images/thumbs/goryeo-culture.webp", "era": "goryeo"}, {"slug": "gyeongbokgung", "subject": "사회", "sub": "역사", "title": "경복궁 탐험 학습", "desc": "지도를 보며 경복궁 곳곳의 미션을 해결해요.", "note": "", "icon": "🏯", "url": "apps/gyeongbokgung.html", "thumb": "images/thumbs/gyeongbokgung.webp", "era": "joseon"}, {"slug": "imjin-war-people", "subject": "사회", "sub": "역사", "title": "임진왜란 주요 인물", "desc": "이순신, 곽재우, 권율, 사명대사를 살펴봐요.", "note": "", "icon": "⚓", "url": "apps/imjin-war-people.html", "thumb": "images/thumbs/imjin-war-people.webp", "era": "joseon"}, {"slug": "joseon-dolsoe", "subject": "사회", "sub": "역사", "title": "조선에서 온 공노비, 돌쇠", "desc": "시간여행자가 되어 조선의 신분제도를 탐구해요.", "note": "AI 대화 기능은 API 키가 필요해요", "icon": "🧹", "url": "apps/joseon-dolsoe.html", "thumb": "images/thumbs/joseon-dolsoe.webp", "era": "joseon"}, {"slug": "history-songs", "subject": "사회", "sub": "역사", "title": "노래와 함께 떠나는 한국사 여행", "desc": "역사 노래와 유물로 한국사를 만나요.", "note": "", "icon": "🎶", "url": "apps/history-songs.html", "thumb": "images/thumbs/history-songs.webp", "era": "overview"}, {"slug": "march-first", "subject": "사회", "sub": "역사", "title": "3.1운동 조사 활동지", "desc": "전국으로 퍼진 3.1운동을 지역별로 조사해요.", "note": "", "icon": "🇰🇷", "url": "apps/march-first.html", "thumb": "images/thumbs/march-first.webp", "era": "modern"}, {"slug": "women-activists", "subject": "사회", "sub": "역사", "title": "여성 독립운동가 탐구 미션", "desc": "여성 독립운동가 기록을 모아 인물카드를 만들어요.", "note": "", "icon": "🕵️‍♀️", "url": "apps/women-activists.html", "thumb": "images/thumbs/women-activists.webp", "era": "modern"}, {"slug": "independence-activists", "subject": "사회", "sub": "역사", "title": "기억하며 기록하다", "desc": "독립운동가의 생애를 탐구하고 초상화를 그려요.", "note": "", "icon": "🖼️", "url": "apps/independence-activists.html", "thumb": "images/thumbs/independence-activists.webp", "era": "modern"}, {"slug": "rights-heroes", "subject": "사회", "sub": "인권·법", "title": "위대한 인권 운동가들", "desc": "세상을 바꾼 인권 운동가들을 나라·시대별로 만나요.", "note": "", "icon": "✊", "url": "apps/rights-heroes.html", "thumb": "images/thumbs/rights-heroes.webp", "era": null}, {"slug": "rights-violations", "subject": "사회", "sub": "인권·법", "title": "다양한 권리 침해 사례 조사", "desc": "인권, 동물권, 자연권 침해 사례를 조사해요.", "note": "", "icon": "🐾", "url": "apps/rights-violations.html", "thumb": "images/thumbs/rights-violations.webp", "era": null}, {"slug": "human-rights-research", "subject": "사회", "sub": "인권·법", "title": "인권 침해 사례 조사·발표", "desc": "공신력 있는 기관 자료로 인권 침해 사례를 발표해요.", "note": "", "icon": "🔎", "url": "apps/human-rights-research.html", "thumb": "images/thumbs/human-rights-research.webp", "era": null}, {"slug": "basic-rights-memorize", "subject": "사회", "sub": "인권·법", "title": "우리들의 권리와 의무", "desc": "기본권 5가지와 국민의 의무를 쉽게 외워요.", "note": "", "icon": "🦁", "url": "apps/basic-rights-memorize.html", "thumb": "images/thumbs/basic-rights-memorize.webp", "era": null}, {"slug": "basic-rights-research", "subject": "사회", "sub": "인권·법", "title": "기본권 조사 활동", "desc": "일상생활 속 기본권의 모습을 찾아봐요.", "note": "", "icon": "📋", "url": "apps/basic-rights-research.html", "thumb": "images/thumbs/basic-rights-research.webp", "era": null}, {"slug": "constitution-discussion", "subject": "사회", "sub": "인권·법", "title": "헌법 토의 주제 발굴단", "desc": "헌법 속 기본권에서 토의 주제를 찾아요.", "note": "", "icon": "💬", "url": "apps/constitution-discussion.html", "thumb": "images/thumbs/constitution-discussion.webp", "era": null}, {"slug": "law-triangle-book", "subject": "사회", "sub": "인권·법", "title": "우리 동네 법 이야기", "desc": "5학년에게 유용한 법 10가지로 삼각책을 만들어요.", "note": "", "icon": "⚖️", "url": "apps/law-triangle-book.html", "thumb": "images/thumbs/law-triangle-book.webp", "era": null}, {"slug": "gallery-walk", "subject": "수업도구", "sub": "", "title": "갤러리 워크 활동 가이드", "desc": "타이머와 함께 모둠 결과물을 감상하고 피드백해요.", "note": "", "icon": "🖼️", "url": "apps/gallery-walk.html", "thumb": "images/thumbs/gallery-walk.webp", "era": null}, {"slug": "growth-ladder", "subject": "생활·인성", "sub": "", "title": "배움 성장 사다리표", "desc": "인권 사다리 프로젝트 자기 점검표.", "note": "", "icon": "🪜", "url": "apps/growth-ladder.html", "thumb": "images/thumbs/growth-ladder.webp", "era": null}, {"slug": "cycle-meeting-rule", "subject": "수학", "sub": "", "title": "신기한 주기의 비밀과 만남의 법칙", "desc": "최소공배수를 질문 만들기와 서·논술형 피드백으로 탐구해요.", "note": "[6수01-05]", "icon": "🔁", "url": "apps/cycle-meeting-rule.html", "thumb": "images/thumbs/cycle-meeting-rule.webp", "era": null}, {"slug": "ai-debate", "subject": "국어·글쓰기", "sub": "토의·토론", "title": "토론 탐정단: AI는 약일까 독일까", "desc": "찬반 근거 자료를 모아 인공지능 토론을 준비해요.", "note": "", "icon": "🤖", "url": "apps/ai-debate.html", "thumb": "images/thumbs/ai-debate.webp", "era": null}, {"slug": "history-person", "subject": "국어·글쓰기", "sub": "글쓰기", "title": "역사 인물 탐구", "desc": "역사 인물을 조사해 글로 정리해요.", "note": "", "icon": "🧑‍🏫", "url": "apps/history-person.html", "thumb": "images/thumbs/history-person.webp", "era": "overview"}, {"slug": "my-month", "subject": "국어·글쓰기", "sub": "글쓰기", "title": "나의 한 달 이야기", "desc": "글, 그림, 사진으로 한 달의 추억을 기록해요.", "note": "", "icon": "📔", "url": "apps/my-month.html", "thumb": "images/thumbs/my-month.webp", "era": null}, {"slug": "phone-argument", "subject": "국어·글쓰기", "sub": "글쓰기", "title": "교내 휴대전화 사용, 함께 알아봐요", "desc": "찬반 의견을 살펴보고 주장하는 글을 써요.", "note": "", "icon": "📱", "url": "apps/phone-argument.html", "thumb": "images/thumbs/phone-argument.webp", "era": null}, {"slug": "grade-respect-discussion", "subject": "국어·글쓰기", "sub": "토의·토론", "title": "토의 활동지: 학년 간 존중", "desc": "높은 학년이 낮은 학년을 존중하려면? 함께 토의해요.", "note": "", "icon": "🤝", "url": "apps/grade-respect-discussion.html", "thumb": "images/thumbs/grade-respect-discussion.webp", "era": null}, {"slug": "smartphone-discussion", "subject": "국어·글쓰기", "sub": "토의·토론", "title": "토의 근거 자료 찾기 도우미", "desc": "스마트폰 중독을 줄이는 방법을 근거와 함께 토의해요.", "note": "", "icon": "📵", "url": "apps/smartphone-discussion.html", "thumb": "images/thumbs/smartphone-discussion.webp", "era": null}, {"slug": "travel-writing", "subject": "국어·글쓰기", "sub": "글쓰기", "title": "기행문 작성 도우미", "desc": "국내 여행지 1박 2일 일정으로 여정·견문·감상을 써요.", "note": "", "icon": "🧳", "url": "apps/travel-writing.html", "thumb": "images/thumbs/travel-writing.webp", "era": null}, {"slug": "hanja-today", "subject": "국어·글쓰기", "sub": "어휘", "title": "오늘의 한자", "desc": "매일 한자 단어와 예문을 익혀요.", "note": "", "icon": "🀄", "url": "apps/hanja-today.html", "thumb": "images/thumbs/hanja-today.webp", "era": null}, {"slug": "hanja-words", "subject": "국어·글쓰기", "sub": "어휘", "title": "오늘의 한자 단어", "desc": "한자 한 글자씩 뜻과 소리를 자세히 봐요.", "note": "", "icon": "✍️", "url": "apps/hanja-words.html", "thumb": "images/thumbs/hanja-words.webp", "era": null}, {"slug": "eco-week", "subject": "생활·인성", "sub": "", "title": "생태 환경 교육 주간", "desc": "나만의 지구 캐릭터를 그리고 다짐을 남겨요.", "note": "", "icon": "🌍", "url": "apps/eco-week.html", "thumb": "images/thumbs/eco-week.webp", "era": null}, {"slug": "school-violence-prevention", "subject": "생활·인성", "sub": "", "title": "존중의 숲: 학교폭력 예방교육", "desc": "학교폭력의 종류와 대처 방법을 영상과 함께 배워요.", "note": "", "icon": "🌳", "url": "apps/school-violence-prevention.html", "thumb": "images/thumbs/school-violence-prevention.webp", "era": null}, {"slug": "speed-research", "subject": "과학", "sub": "", "title": "우리 생활 속 속력 탐구", "desc": "동물과 교통수단의 속력을 조사해요.", "note": "", "icon": "🐆", "url": "apps/speed-research.html", "thumb": "images/thumbs/speed-research.webp", "era": null}, {"slug": "speed-safety", "subject": "과학", "sub": "", "title": "속력과 안전 심화 탐구", "desc": "속력과 관련된 위험과 안전장치의 과학 원리를 탐구해요.", "note": "", "icon": "🚗", "url": "apps/speed-safety.html", "thumb": "images/thumbs/speed-safety.webp", "era": null}, {"slug": "natural-resources", "subject": "과학", "sub": "", "title": "슬기로운 자원 탐구소", "desc": "8가지 자연·천연 자원 카드로 자원을 탐구해요.", "note": "", "icon": "🌱", "url": "apps/natural-resources.html", "thumb": "images/thumbs/natural-resources.webp", "era": null}, {"slug": "snowman", "subject": "예체능", "sub": "영어·음악", "title": "Do You Want to Build a Snowman?", "desc": "겨울왕국 OST 빈칸 퀴즈 (영어팝송부).", "note": "", "icon": "⛄", "url": "apps/snowman.html", "thumb": "images/thumbs/snowman.webp", "era": null}, {"slug": "art-appreciation", "subject": "예체능", "sub": "미술", "title": "미술 감상 탐구실", "desc": "화가와 작품을 골라 감상 활동을 해요.", "note": "", "icon": "🎨", "url": "apps/art-appreciation.html", "thumb": "images/thumbs/art-appreciation.webp", "era": null}, {"slug": "pixel-blocks", "subject": "예체능", "sub": "미술", "title": "디폼블럭 도안 갤러리", "desc": "도안을 골라 디폼블럭 작품을 만들어요.", "note": "", "icon": "🧩", "url": "apps/pixel-blocks.html", "thumb": "images/thumbs/pixel-blocks.webp", "era": null}, {"slug": "class-logo-song", "subject": "예체능", "sub": "음악", "title": "우리반 로고송 만들기", "desc": "Song Maker로 우리 반만의 노래를 만들어요.", "note": "", "icon": "🎤", "url": "apps/class-logo-song.html", "thumb": "images/thumbs/class-logo-song.webp", "era": null}, {"slug": "o2-logo-songs", "subject": "예체능", "sub": "음악", "title": "오투반 최고의 노래 투표", "desc": "친구들이 만든 로고송을 듣고 투표해요.", "note": "학생 이름은 공개용으로 가렸어요", "icon": "🏆", "url": "apps/o2-logo-songs.html", "thumb": "images/thumbs/o2-logo-songs.webp", "era": null}, {"slug": "minor-songs", "subject": "예체능", "sub": "음악", "title": "동요·OST 단조 명곡 20선", "desc": "친숙한 노래로 단조의 느낌을 배워요.", "note": "", "icon": "🎹", "url": "apps/minor-songs.html", "thumb": "images/thumbs/minor-songs.webp", "era": null}, {"slug": "soccer-rules", "subject": "예체능", "sub": "체육", "title": "5학년 축구 마스터 클래스", "desc": "축구 규칙과 2026 월드컵, 퀴즈까지.", "note": "", "icon": "⚽", "url": "apps/soccer-rules.html", "thumb": "images/thumbs/soccer-rules.webp", "era": null}, {"slug": "daily-humor", "subject": "창체·진로", "sub": "", "title": "오늘의 유머", "desc": "하루 한 번 웃으며 시작해요.", "note": "AI 기능은 API 키가 필요해요", "icon": "😆", "url": "apps/daily-humor.html", "thumb": "images/thumbs/daily-humor.webp", "era": null}, {"slug": "career-pictogram", "subject": "창체·진로", "sub": "", "title": "꿈을 그리는 진로·픽토그램 교실", "desc": "직업 문자도와 픽토그램으로 진로를 탐색해요.", "note": "", "icon": "🚸", "url": "apps/career-pictogram.html", "thumb": "images/thumbs/career-pictogram.webp", "era": null}, {"slug": "friendship-bibimbap", "subject": "창체·진로", "sub": "", "title": "우정 한 그릇 비빔밥", "desc": "비빔밥 재료에 우정의 미덕을 적어요. A4 인쇄용.", "note": "", "icon": "🍲", "url": "apps/friendship-bibimbap.html", "thumb": "images/thumbs/friendship-bibimbap.webp", "era": null}], "intros": {"사회": "apps/intro-social.html", "국어·글쓰기": "apps/intro-korean.html", "과학": "apps/intro-science.html", "예체능": "apps/intro-arts.html"}, "links": [{"title": "영상 감상 후기 남기기", "url": "https://script.google.com/macros/s/AKfycbzVpkbHAHfl1R-Odlox8WU1hiJsfmSVmwmj5HOfxyWRsr8EUy2mAGMx18B8T0UjRWzsDQ/exec", "subject": "국어·글쓰기", "desc": "구글 Apps Script 웹앱", "external": true, "icon": "🎬"}, {"title": "감정 기록기", "url": "https://script.google.com/macros/s/AKfycbwTqKcwQVBOdggMqXejL1V5PqoSBwc3vZ8E36Oj5OJebdfyzcIW1BWkbrfDcVAnG4F-/exec", "subject": "생활·인성", "desc": "구글 Apps Script 웹앱", "external": true, "icon": "🌈"}], "featured": [{"slug": "maeum", "title": "마음쉼터", "url": "https://jinah200.github.io/maeum/", "icon": "🌼", "desc": "숲속 마을에서 내 모습을 꾸미고, 오늘의 마음을 편하게 털어놓는 온라인 마음쉼터예요.", "tag": "생활·인성", "thumb": "images/thumbs/maeum.webp", "external": true}, {"slug": "chosun-talk", "title": "조선 타임머신 톡", "url": "https://chosunchat.ai.studio/", "icon": "🏯", "desc": "1대 태조부터 27대 순종까지, 조선 임금님과 직접 대화하며 실록 속 역사를 배워요.", "tag": "역사", "thumb": "images/thumbs/chosun-talk.webp", "external": true}, {"slug": "socrates-talk", "title": "소크라테스 톡", "url": "https://socratess123.ai.studio/", "icon": "🦉", "desc": "소크라테스와 묻고 답하며 내 생각을 깊고 단단하게 키워요.", "tag": "생각·토론", "thumb": "images/thumbs/socrates-talk.webp", "external": true}], "eras": [{"key": "overview", "name": "한눈에 보는 한국사", "icon": "🧭", "span": "단군 신화부터 근현대까지"}, {"key": "samguk", "name": "삼국·통일신라", "icon": "🏺", "span": "기원전 1세기 ~ 935년"}, {"key": "goryeo", "name": "고려", "icon": "📜", "span": "918년 ~ 1392년"}, {"key": "joseon", "name": "조선", "icon": "🏯", "span": "1392년 ~ 1897년"}, {"key": "modern", "name": "일제강점기·독립운동", "icon": "🇰🇷", "span": "1910년 ~ 1945년"}], "history": ["history-songs", "history-person", "three-kingdoms-relics", "bulguksa", "goryeo-culture", "gyeongbokgung", "joseon-dolsoe", "imjin-war-people", "march-first", "women-activists", "independence-activists"], "extHistory": [{"slug": "chosun-talk", "title": "조선 타임머신 톡", "url": "https://chosunchat.ai.studio/", "icon": "🏯", "desc": "조선 27대 임금님과 대화하며 실록 속 역사를 배워요.", "era": "joseon", "thumb": "images/thumbs/chosun-talk.webp", "external": true, "sub": "AI 대화"}]};
+const SUBJECTS = [
+  {key:"사회", n:1, icon:"🌏"},
+  {key:"국어·글쓰기", n:2, icon:"📖"},
+  {key:"수학", n:3, icon:"🔢"},
+  {key:"과학", n:4, icon:"🔬"},
+  {key:"예체능", n:5, icon:"🎨"},
+  {key:"창체·진로", n:6, icon:"🌟"},
+  {key:"생활·인성", n:7, icon:"💛"},
+  {key:"수업도구", n:8, icon:"🧰"},
+];
+/* ── 추천 사이트: 다른 사람이 만든 유용한 웹사이트 ──
+   목록은 data/shared-sites.json 에 있어요. 맨 위 '➕ 추천 사이트 등록' 버튼으로 추가·삭제하면
+   선생님 열쇠(GitHub 토큰)로 이 파일이 바로 고쳐지고, 1~2분 뒤 모든 사람에게 보여요. */
+const REPO = "Choipro2/edu_archive", BRANCH = "main", SHARED_FILE = "data/shared-sites.json";
+const SHARED_ICONS = {"사회":"🌏","국어·글쓰기":"📖","수학":"🔢","과학":"🔬","예체능":"🎨","창체·진로":"🌟","생활·인성":"💛","수업도구":"🧰"};
+let shared = [];
+const all = () => [...DATA.items, ...DATA.links, ...shared];
+const bySlug = Object.fromEntries(DATA.items.map(it=>[it.slug,it]));
+let current = "전체", era = "all";
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const vars = n => `--c:var(--s${n});--cl:var(--s${n}l)`;
+const stamps = (()=>{ try{ return JSON.parse(localStorage.getItem("oc-stamps")||"{}"); }catch(e){ return {}; } })();
+
+(function(){
+  const d = new Date(), days = "일월화수목금토";
+  $("#today").textContent = `${d.getMonth()+1}월 ${d.getDate()}일 ${days[d.getDay()]}요일`;
+})();
+function stats(){
+  $("#stats").innerHTML = `<span><b>${DATA.items.length + DATA.featured.length}</b>개 활동</span><span><b>${DATA.history.length + DATA.extHistory.length}</b>개 역사 탐험</span>${shared.length?`<span><b>${shared.length}</b>개 추천 사이트</span>`:""}<span><b>${SUBJECTS.length}</b>개 과목</span>`;
+}
+stats();
+
+function thumb(it){ return it.thumb ? `<span class="thumb"><img src="${esc(it.thumb)}" alt="" loading="lazy" width="640" height="400"></span>` : ""; }
+const host = u => { try{ return new URL(u).hostname.replace(/^www\./,""); }catch(e){ return ""; } };
+function sharedCard(it, i){
+  const tilt = ((i*37)%7-3)+"deg", hov = (i%2? .6 : -.6)+"deg";
+  const src = it.source || host(it.url);
+  return `<a class="card shared" href="${esc(it.url)}" target="_blank" rel="noopener" style="--tilt:${tilt};--hov:${hov}" title="${esc(it.title)} (새 창)">
+    <span class="ribbon">🌐 추천 사이트</span>
+    <span class="siteface" aria-hidden="true"><b>${esc(it.icon)}</b><small>${esc(host(it.url))}</small></span>
+    ${it.sub?`<div class="top"><span class="tag">${esc(it.sub)}</span></div>`:""}
+    <h3>${esc(it.title)}</h3>
+    ${it.desc?`<p>${esc(it.desc)}</p>`:""}
+    <div class="credit">
+      <div><span>👤 만든 사람</span><em>${esc(it.creator||"알 수 없음")}</em></div>
+      <div><span>📚 출처</span><em>${esc(src)}</em></div>
+    </div>
+    <div class="ext">↗ 새 창에서 열려요</div>
+  </a>`;
+}
+function card(it, i){
+  if (it.shared) return sharedCard(it, i);
+  const tag = it.sub || (it.external ? "바로가기" : "");
+  const target = it.external ? ' target="_blank" rel="noopener"' : "";
+  const tilt = ((i*37)%7-3)+"deg", hov = (i%2? .6 : -.6)+"deg";
+  return `<a class="card" href="${esc(it.url)}"${target} style="--tilt:${tilt};--hov:${hov}">
+    ${stamps[it.slug] ? `<span class="done" title="퀴즈 도장을 받았어요">참 잘<br>했어요</span>` : ""}
+    ${thumb(it)}
+    <div class="top"><span class="icon" aria-hidden="true">${it.icon||"📘"}</span>${tag?`<span class="tag">${esc(tag)}</span>`:""}</div>
+    <h3>${esc(it.title)}</h3>
+    <p>${esc(it.desc)}</p>
+    ${it.note ? `<div class="note">${esc(it.note)}</div>` : ""}
+    ${it.external ? `<div class="ext">↗ 새 창에서 열려요</div>` : ""}
+  </a>`;
+}
+const FCOLORS = {"maeum":7, "chosun-talk":1, "socrates-talk":3};
+function featured(){
+  return `<section class="feature" aria-labelledby="f-h"><div class="fhead"><h2 id="f-h">✨ 새로 나온 AI 친구들</h2><span class="new">NEW</span><p>똑지나쌤이 새로 만든 대화형 앱이에요. 눌러서 바로 만나 보세요!</p></div>
+  <div class="fgrid">${DATA.featured.map((f,i)=>`<a class="fcard" href="${esc(f.url)}" target="_blank" rel="noopener" style="${vars(FCOLORS[f.slug]||2)};--hov:${i%2?.6:-.6}deg">
+    ${thumb(f)}
+    <div class="ft"><span class="ficon" aria-hidden="true">${f.icon}</span><h3>${esc(f.title)}</h3><span class="ftag">${esc(f.tag)}</span></div>
+    <p>${esc(f.desc)}</p><span class="go">바로 열기 ↗</span></a>`).join("")}</div></section>`;
+}
+function historyBox(){
+  const got = DATA.history.filter(s=>stamps[s]).length;
+  const seals = DATA.history.map(s=>`<i class="${stamps[s]?"on":""}" title="${esc(bySlug[s].title)}">${stamps[s]?"💮":""}</i>`).join("");
+  const eras = [{key:"all",name:"전체 보기",icon:"🗺️",span:"모든 시대"}, ...DATA.eras];
+  const tl = eras.map(e=>`<button class="era" type="button" aria-pressed="${e.key===era}" data-e="${e.key}"><b>${e.icon} ${esc(e.name)}</b><small>${esc(e.span)}</small></button>`).join("");
+  let cards = "", i = 0;
+  for (const e of DATA.eras){
+    if (era!=="all" && era!==e.key) continue;
+    const list = [...DATA.history.map(s=>bySlug[s]).filter(it=>it.era===e.key), ...DATA.extHistory.filter(x=>x.era===e.key)];
+    if (!list.length) continue;
+    cards += list.map(it=>card({...it, sub: e.icon+" "+e.name}, i++)).join("");
+  }
+  return `<section class="hist" id="history" aria-labelledby="h-h"><div class="fhead"><h2 id="h-h">🏛️ 역사 탐험관</h2><p>시대를 골라 차례대로 탐험해 보세요. 웹앱 안에서 퀴즈 세 문제를 모두 맞히면 도장을 받아요.</p></div>
+    <div class="passport"><b>📘 나의 역사 탐험 여권</b><span class="seals">${seals}</span><small>${got} / ${DATA.history.length}개 도장</small></div>
+    <div class="timeline" role="group" aria-label="시대 고르기">${tl}</div>
+    <div class="grid">${cards}</div></section>`;
+}
+function renderTop(){
+  const q = $("#q").value.trim();
+  $("#top").innerHTML = q ? "" : featured() + historyBox();
+  $("#top").querySelectorAll(".era").forEach(b=>b.onclick=()=>{era=b.dataset.e;renderTop();});
+}
+function chips(){
+  const list = [{key:"전체",icon:"🏫"}, ...SUBJECTS, ...(shared.length?[{key:"추천 사이트",icon:"🌐"}]:[])];
+  $("#chips").innerHTML = list.map(s=>`<button class="chip" type="button" aria-pressed="${s.key===current}" data-k="${esc(s.key)}" style="${s.n?vars(s.n):""}">${s.icon} ${esc(s.key)}</button>`).join("");
+  $("#chips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{current=b.dataset.k;chips();render();});
+}
+function render(){
+  const q = $("#q").value.trim().toLowerCase();
+  const match = it => !q || [it.title,it.desc,it.sub,it.subject,it.creator,it.source].join(" ").toLowerCase().includes(q);
+  const onlyShared = current==="추천 사이트";
+  let html = onlyShared ? `<p class="shared-note" style="margin-top:22px">🌐 다른 선생님과 기관이 만든 유용한 사이트예요. 카드마다 <b>만든 사람</b>과 <b>출처</b>를 적어 두었어요.</p>` : "";
+  for (const s of SUBJECTS){
+    if (current!=="전체" && !onlyShared && current!==s.key) continue;
+    const list = all().filter(it=>it.subject===s.key && (q || !it.era) && (!onlyShared || it.shared) && match(it));
+    if (!list.length) continue;
+    const intro = DATA.intros[s.key] && !q ? `<a class="intro" href="${DATA.intros[s.key]}">이 과목 소개 보기 →</a>` : "";
+    const hnote = s.key==="사회" && !q ? `<a class="intro" href="#history" style="margin-left:0">🏛️ 역사 자료는 위 '역사 탐험관'에 모여 있어요</a>` : "";
+    html += `<section class="subject" style="${vars(s.n)}"><div class="shead"><span class="badge" aria-hidden="true">${s.icon}</span><h2>${esc(s.key)}</h2><span class="count">${list.length}</span>${hnote}${intro}</div>
+      <div class="grid">${list.map(card).join("")}</div></section>`;
+  }
+  $("#list").innerHTML = html || `<p class="empty"><b>🙈</b>찾는 활동이 없어요. 다른 낱말로 찾아볼까요?</p>`;
+  renderTop();
+}
+$("#q").addEventListener("input", render);
+$("#theme").onclick = () => {
+  const r = document.documentElement;
+  const dark = r.dataset.theme ? r.dataset.theme==="dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = dark ? "light" : "dark";
+  try{ localStorage.setItem("oc-theme", r.dataset.theme); }catch(e){}
+};
+try{ const t = localStorage.getItem("oc-theme"); if (t) document.documentElement.dataset.theme = t; }catch(e){}
+chips(); render();
+
+/* 추천 사이트 불러오기 */
+const FIELDS = [["title","사이트 이름"],["url","주소"],["subject","카테고리"],["sub","세부 분류"],["desc","한 줄 설명"],["creator","제작자"],["source","출처"],["icon","아이콘"]];
+const toKo = it => Object.fromEntries(FIELDS.map(([k,ko])=>[ko, String(it[k]||"").trim()]));
+const fromKo = s => Object.fromEntries(FIELDS.map(([k,ko])=>[k, s[ko]]));
+function cleanShared(rows){
+  const seen = new Set(), out = [];
+  for (const r of rows){
+    const it = {}; for (const [k] of FIELDS) it[k] = String(r[k] ?? "").trim();
+    if (!it.title || !/^https?:\/\//i.test(it.url) || seen.has(it.url)) continue;
+    if (!SHARED_ICONS[it.subject]) it.subject = "수업도구";   // 카테고리가 비었거나 틀리면 '수업도구'로
+    it.icon = it.icon || SHARED_ICONS[it.subject];
+    it.shared = it.external = true; it.slug = "shared:"+it.url;
+    seen.add(it.url); out.push(it);
+  }
+  return out;
+}
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} },
+};
+const KEY = "oc-gh-key", PEND = "oc-shared-pending";
+/* 선생님 열쇠는 '열쇠 비밀번호'로 잠가서 이 브라우저에만 저장해요(AES-GCM). 비밀번호를 한 번 넣으면 브라우저를 닫을 때까지 열려 있어요. */
+const ss = { get(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ v==null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k,v); }catch(e){} } };
+const u8 = b => Uint8Array.from(atob(b), c=>c.charCodeAt(0)), b64u = a => btoa(String.fromCharCode(...new Uint8Array(a)));
+async function pwKey(pw, salt){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:250000, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function lockToken(token, pw){
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const c = await crypto.subtle.encrypt({name:"AES-GCM", iv}, await pwKey(pw, salt), new TextEncoder().encode(token));
+  store.set(KEY, JSON.stringify({v:1, s:b64u(salt), iv:b64u(iv), c:b64u(c)}));
+}
+async function unlockToken(pw){
+  const o = JSON.parse(store.get(KEY));
+  const t = await crypto.subtle.decrypt({name:"AES-GCM", iv:u8(o.iv)}, await pwKey(pw, u8(o.s)), u8(o.c));
+  return new TextDecoder().decode(t);
+}
+const token = () => ss.get(KEY);
+const hasLocked = () => { try{ return JSON.parse(store.get(KEY)||"null")?.v === 1; }catch(e){ return false; } };
+function applyShared(list){ shared = cleanShared((list||[]).map(fromKo)); stats(); chips(); render(); }
+(async()=>{
+  let list = [];
+  try{ list = (await (await fetch(SHARED_FILE, {cache:"no-cache"})).json()).sites || []; }catch(e){}
+  // 방금 등록·삭제한 내용은 사이트에 반영되기까지 1~2분 걸려서, 15분 동안은 이 브라우저에 저장된 목록을 먼저 보여 줘요.
+  try{ const p = JSON.parse(store.get(PEND)||"null"); if (p && Date.now()-p.t < 15*60e3) list = p.sites; }catch(e){}
+  applyShared(list);
+})();
+
+/* GitHub에 저장하기 (선생님 열쇠 = GitHub 토큰) */
+const b64e = str => { let bin = ""; new TextEncoder().encode(str).forEach(x=>bin+=String.fromCharCode(x)); return btoa(bin); };
+const b64d = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,"")), c=>c.charCodeAt(0)));
+async function gh(path, opt={}, key=token()){
+  const r = await fetch(`https://api.github.com/repos/${REPO}${path}`, {cache:"no-store", ...opt,
+    headers:{Accept:"application/vnd.github+json", Authorization:`Bearer ${key}`, ...(opt.body?{"Content-Type":"application/json"}:{})}});
+  const j = await r.json().catch(()=>({}));
+  if (!r.ok){ const e = new Error(j.message||String(r.status)); e.status = r.status; throw e; }
+  return j;
+}
+async function saveShared(change, message){
+  let sha = null, data = {sites:[]};
+  try{ const j = await gh(`/contents/${SHARED_FILE}?ref=${BRANCH}`); sha = j.sha; data = JSON.parse(b64d(j.content)); }
+  catch(e){ if (e.status !== 404) throw e; }
+  data.sites = change(data.sites || []);
+  await gh(`/contents/${SHARED_FILE}`, {method:"PUT", body:JSON.stringify({message, branch:BRANCH, content:b64e(JSON.stringify(data,null,2)+"\n"), ...(sha?{sha}:{})})});
+  store.set(PEND, JSON.stringify({t:Date.now(), sites:data.sites}));
+  applyShared(data.sites);
+}
+const errText = e => e.status===401 ? "열쇠가 맞지 않거나 기한이 지났어요. 아래 '열쇠 새로 넣기'를 눌러 새 열쇠를 넣어 주세요."
+  : (e.status===403||e.status===404) ? "이 열쇠에는 오늘의 교실 저장소를 고칠 권한이 없어요. 열쇠를 만들 때 edu_archive 저장소와 Contents 'Read and write'를 골랐는지 확인해 주세요."
+  : e.status===409 ? "동시에 다른 저장이 있었어요. 한 번만 더 눌러 주세요."
+  : "인터넷 연결을 확인하고 다시 눌러 주세요. ("+e.message+")";
+
+/* 등록 창 */
+const reg = $("#reg"), regIn = $("#reg-in");
+$("#addbtn").onclick = () => { drawReg(); reg.showModal(); };
+reg.addEventListener("click", e => { if (e.target === reg) reg.close(); });
+function drawReg(){ token() ? drawForm() : hasLocked() ? drawUnlock() : drawKey(); }
+function drawUnlock(){
+  regIn.innerHTML = `${closeBtn}<h2 id="reg-h">🔒 열쇠 비밀번호</h2>
+  <p class="lead">이 컴퓨터에 선생님 열쇠가 잠겨 있어요. 열쇠 비밀번호를 넣으면 추천 사이트를 등록할 수 있어요.</p>
+  <form id="unform"><label class="full">열쇠 비밀번호<input id="pwin" type="password" autocomplete="current-password" required></label>
+    <p class="msg" id="umsg"></p>
+    <div class="row"><button class="linkbtn" id="keyreset" type="button">열쇠 새로 넣기</button><button class="btn go">열기</button></div></form>`;
+  $("#pwin").focus();
+  $("#unform").onsubmit = async e => {
+    e.preventDefault();
+    try{ ss.set(KEY, await unlockToken($("#pwin").value)); drawForm(); }
+    catch(err){ const m = $("#umsg"); m.className = "msg err"; m.textContent = "비밀번호가 달라요. 다시 넣어 주세요."; }
+  };
+  $("#keyreset").onclick = () => { store.set(KEY, null); ss.set(KEY, null); drawKey(); };
+}
+const closeBtn = `<button class="x" type="button" aria-label="닫기" onclick="this.closest('dialog').close()">✕</button>`;
+
+function drawKey(){
+  regIn.innerHTML = `${closeBtn}<h2 id="reg-h">🔑 선생님 열쇠 넣기</h2>
+  <p class="lead">추천 사이트 등록은 똑지나쌤만 할 수 있어요. 처음 한 번만 '선생님 열쇠'를 넣으면, 다음부터는 이 컴퓨터에서 바로 등록할 수 있어요.</p>
+  <div class="keybox"><b>열쇠 만드는 법 (5분)</b>
+    <ol>
+      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">여기를 눌러 GitHub 열쇠 만들기 화면</a>을 열어요. (GitHub에 로그인돼 있어야 해요)</li>
+      <li><b>Token name</b>에 <code>오늘의 교실 등록</code>, <b>Expiration</b>은 원하는 기간(예: 1년)을 골라요.</li>
+      <li><b>Repository access</b>에서 <b>Only select repositories</b>를 누르고 <b>edu_archive</b>를 골라요.</li>
+      <li><b>Permissions</b>에서 <b>Contents</b>를 찾아 <b>Read and write</b>로 바꿔요.</li>
+      <li>맨 아래 <b>Generate token</b>을 누르고, 나온 글자(<code>github_pat_</code>로 시작)를 복사해 아래에 붙여 넣어요.</li>
+    </ol>
+    <small>열쇠는 이 컴퓨터의 이 브라우저에만 저장돼요. 다른 사람에게 보여 주지 마세요.</small>
+  </div>
+  <form id="keyform"><label class="full">열쇠 붙여 넣기<input id="keyin" type="password" autocomplete="off" placeholder="github_pat_로 시작하는 글자" required></label>
+    <label class="full">열쇠 비밀번호 정하기 <small>다음부터는 열쇠 대신 이 비밀번호만 넣으면 돼요</small><input id="pwnew" type="password" autocomplete="new-password" required></label>
+    <p class="msg" id="kmsg"></p>
+    <div class="row"><button class="btn go" id="keybtn">열쇠 저장하기</button></div></form>`;
+  $("#keyform").onsubmit = async e => {
+    e.preventDefault();
+    const k = $("#keyin").value.trim(), pw = $("#pwnew").value, m = $("#kmsg"), btn = $("#keybtn");
+    if (!pw){ m.className = "msg err"; m.textContent = "열쇠 비밀번호를 정해 주세요."; return; }
+    btn.disabled = true; m.className = "msg ok"; m.textContent = "열쇠를 확인하고 있어요…";
+    try{
+      const j = await gh("", {}, k);
+      if (!j.permissions || !j.permissions.push) throw Object.assign(new Error("no push"), {status:403});
+      await lockToken(k, pw); ss.set(KEY, k); drawForm();
+    }catch(err){ m.className = "msg err"; m.textContent = errText(err); btn.disabled = false; }
+  };
+}
+
+function drawForm(){
+  const opts = SUBJECTS.map(s=>`<option value="${esc(s.key)}">${s.icon} ${esc(s.key)}</option>`).join("");
+  regIn.innerHTML = `${closeBtn}<h2 id="reg-h">➕ 추천 사이트 등록</h2>
+  <p class="lead">다른 선생님이나 기관이 만든 좋은 사이트를 알려 주세요. 고른 카테고리에 자동으로 들어가고, 카드에 만든 사람과 출처가 함께 적혀요.</p>
+  <form id="regform" novalidate>
+    <label class="full"><span>사이트 이름 <span class="req">*</span></span><input name="title" required maxlength="60" placeholder="예: 엔트리"></label>
+    <label class="full"><span>주소 <span class="req">*</span></span><input name="url" type="url" required placeholder="https://로 시작하는 주소"></label>
+    <label><span>카테고리 <span class="req">*</span></span><select name="subject" required><option value="">골라 주세요</option>${opts}</select></label>
+    <label>세부 분류 <small>(선택) 예: 음악, 코딩</small><input name="sub" maxlength="20"></label>
+    <label class="full">한 줄 설명<input name="desc" maxlength="80" placeholder="어떤 활동을 할 수 있는지 짧게"></label>
+    <label><span>제작자 <span class="req">*</span></span><small>만든 사람이나 기관</small><input name="creator" required maxlength="40" placeholder="예: 커넥트재단"></label>
+    <label>출처 <small>비우면 사이트 주소로 적혀요</small><input name="source" maxlength="40" placeholder="예: 엔트리(playentry.org)"></label>
+    <label>아이콘 <small>(선택) 이모지 1개</small><input name="icon" maxlength="4" placeholder="🧩"></label>
+    <div class="pv" id="pv" aria-label="미리보기"></div>
+    <p class="msg" id="rmsg" role="status"></p>
+    <div class="row"><button class="btn" type="button" onclick="this.closest('dialog').close()">닫기</button><button class="btn go" id="regbtn">등록하기</button></div>
+  </form>
+  <div class="mine"><h3>🌐 등록된 추천 사이트 (${shared.length})</h3>
+    ${shared.length ? `<ul>${shared.map((s,i)=>`<li><span>${esc(s.icon)} ${esc(s.title)} · <small>${esc(s.subject)}</small></span><button type="button" data-i="${i}">지우기</button></li>`).join("")}</ul>` : `<small>아직 없어요.</small>`}
+    <p style="margin:12px 0 0;text-align:right"><button class="linkbtn" id="lock" type="button">🔒 잠그기</button> · <button class="linkbtn" id="keyreset" type="button">열쇠 새로 넣기 / 이 컴퓨터에서 지우기</button></p></div>`;
+  const f = $("#regform"), m = $("#rmsg");
+  const vals = () => Object.fromEntries(new FormData(f));
+  const preview = () => { const v = vals(); const [it] = cleanShared([{...v, title:v.title||"사이트 이름", url:/^https?:\/\//i.test(v.url)?v.url:"https://example.com", subject:v.subject||"수업도구"}]); $("#pv").innerHTML = sharedCard(it, 0); $("#pv").setAttribute("style", vars(SUBJECTS.find(x=>x.key===it.subject).n)); };
+  f.oninput = preview; preview();
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const v = vals(); for (const k in v) v[k] = v[k].trim();
+    const miss = !v.title ? "사이트 이름" : !v.url ? "주소" : !v.subject ? "카테고리" : !v.creator ? "제작자" : "";
+    if (miss){ m.className = "msg err"; m.textContent = `'${miss}'을(를) 적어 주세요.`; return; }
+    if (!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(v.url)){ m.className = "msg err"; m.textContent = "주소는 https://로 시작해야 해요. 사이트 주소창의 주소를 그대로 복사해 붙여 넣어 주세요."; return; }
+    if (shared.some(s=>s.url===v.url)){ m.className = "msg err"; m.textContent = "이미 등록된 주소예요."; return; }
+    const btn = $("#regbtn"); btn.disabled = true; m.className = "msg ok"; m.textContent = "저장하고 있어요…";
+    try{
+      await saveShared(list => [...list.filter(s=>s["주소"]!==v.url), toKo(v)], `추천 사이트 추가: ${v.title}`);
+      drawForm();
+      const m2 = $("#rmsg"); m2.className = "msg ok"; m2.textContent = `🎉 '${v.title}'을(를) ${SHARED_ICONS[v.subject]||""} ${v.subject}에 등록했어요! 이 화면에는 바로 보이고, 다른 사람에게는 1~2분 뒤에 보여요.`;
+    }catch(err){ m.className = "msg err"; m.textContent = errText(err); btn.disabled = false; }
+  };
+  regIn.querySelectorAll(".mine li button").forEach(b => b.onclick = async () => {
+    const it = shared[+b.dataset.i];
+    if (!b.dataset.sure){ b.dataset.sure = 1; b.textContent = "정말 지울까요?"; return; }
+    b.disabled = true; b.textContent = "지우는 중…";
+    try{
+      await saveShared(list => list.filter(s=>s["주소"]!==it.url), `추천 사이트 삭제: ${it.title}`);
+      drawForm(); const m2 = $("#rmsg"); m2.className = "msg ok"; m2.textContent = `'${it.title}'을(를) 지웠어요.`;
+    }catch(err){ m.className = "msg err"; m.textContent = errText(err); b.disabled = false; b.textContent = "지우기"; }
+  });
+  $("#keyreset").onclick = () => { store.set(KEY, null); ss.set(KEY, null); drawKey(); };
+  $("#lock").onclick = () => { ss.set(KEY, null); reg.close(); };
+}
+</script>
+
+</html>
