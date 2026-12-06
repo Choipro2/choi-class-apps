@@ -50,7 +50,7 @@ C = [
 ]
 INTROS = [("사회.html","intro-social","사회"),("글쓰기-교육.html","intro-korean","국어·글쓰기"),("과학.html","intro-science","과학"),("창체.html","intro-arts","예체능")]
 LINKS = [
-("영상 감상 후기 남기기","https://script.google.com/macros/s/AKfycbzVpkbHAHfl1R-Odlox8WU1hiJsfmSVmwmj5HOfxyWRsr8EUy2mAGMx18B8T0UjRWzsDQ/exec","국어·글쓰기","구글 Apps Script 웹앱"),
+("영상 감상 후기 남기기","apps/video-review.html","국어·글쓰기","영상을 보고 느낀 점을 선생님께 보내요."),
 ("감정 기록기","https://script.google.com/macros/s/AKfycbwTqKcwQVBOdggMqXejL1V5PqoSBwc3vZ8E36Oj5OJebdfyzcIW1BWkbrfDcVAnG4F-/exec","생활·인성","구글 Apps Script 웹앱"),
 ]
 

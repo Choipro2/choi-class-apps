@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>영상 감상 교실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" rel="stylesheet">
+<script>
+  // ▼ 선생님 구글 시트의 Apps Script 웹 앱 주소(…/exec)를 여기에 넣어요
+  const APPS_SCRIPT_URL = "";
+</script>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4f7fb;font-family:'Gowun Dodum',system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#2b2f36}
+  .wrap{max-width:680px;margin:0 auto;padding:28px 18px 80px}
+  h1{text-align:center;font-size:26px;margin:0 0 6px}
+  .sub{text-align:center;color:#555;font-size:14px;margin:0 0 20px}
+  .video{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#1d2330;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+  .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .video .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#c9d2e3;font-size:15px;line-height:1.6;padding:20px}
+  h2{font-size:17px;margin:26px 0 14px}
+  label{display:block;font-size:13px;margin:12px 0 6px}
+  input,textarea{width:100%;font:inherit;font-size:15px;padding:11px 13px;border:1px solid #d5dbe5;border-radius:8px;background:#fff;outline:none}
+  input:focus,textarea:focus{border-color:#5b9bff;box-shadow:0 0 0 3px rgba(91,155,255,.18)}
+  textarea{min-height:110px;resize:vertical}
+  button{margin-top:16px;background:#5b9bff;color:#fff;border:0;border-radius:8px;padding:12px 20px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(91,155,255,.35)}
+  button:hover{background:#4a8af0}
+  button:disabled{background:#a9c6f5;cursor:default;box-shadow:none}
+  .msg{margin-top:14px;padding:13px;border-radius:8px;text-align:center;font-size:14px;display:none}
+  .msg.err{display:block;background:#fde4e4;color:#a33}
+  .msg.ok{display:block;background:#e3f6e8;color:#22703a}
+  .msg.info{display:block;background:#fff6dc;color:#7a5b00}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>✨ 영상 감상 교실 ✨</h1>
+  <p class="sub">영상을 보고 떠오르는 생각이나 느낌을 자유롭게 남겨주세요.</p>
+
+  <div class="video" id="video"><div class="empty">영상을 불러오는 중이에요…</div></div>
+
+  <h2>📝 내 정보 및 감상 남기기</h2>
+  <form id="form" autocomplete="off">
+    <label for="sid">학번</label>
+    <input id="sid" maxlength="20" placeholder="학번을 입력하세요 (예: 202501)">
+    <label for="sname">이름</label>
+    <input id="sname" maxlength="20" placeholder="이름을 입력하세요 (예: 김몽글)">
+    <label for="stext">소감</label>
+    <textarea id="stext" maxlength="3000" placeholder="여기에 영상에 대한 생각이나 느낌을 자유롭게 작성해 주세요..."></textarea>
+    <button type="submit" id="send">몽글몽글 생각 보내기 ☁️</button>
+  </form>
+  <div class="msg" id="msg"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let videoUrl = "";
+
+function ytId(s){
+  s = String(s||"").trim();
+  if (/^[\w-]{11}$/.test(s)) return s;
+  const m = s.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/);
+  return m ? m[1] : "";
+}
+function showVideo(src){
+  const id = ytId(src);
+  videoUrl = id ? "https://youtu.be/" + id : "";
+  $("video").innerHTML = id
+    ? `<iframe src="https://www.youtube.com/embed/${id}" title="감상 영상" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`
+    : `<div class="empty">아직 오늘의 영상이 정해지지 않았어요.<br>선생님이 영상을 올리면 여기에 나와요.</div>`;
+}
+function say(type, text){ const m = $("msg"); m.className = "msg " + type; m.textContent = text; }
+
+// 영상: 주소 뒤 ?v=유튜브주소 가 있으면 그것을, 없으면 선생님 시트 '설정' B2 칸의 영상을 보여줘요.
+const fromParam = new URLSearchParams(location.search).get("v");
+if (!APPS_SCRIPT_URL) {
+  showVideo(fromParam);
+  $("send").disabled = true;
+  say("info", "선생님 설정이 아직 끝나지 않아 보낼 수 없어요. (구글 시트 연결 필요)");
+} else if (fromParam) {
+  showVideo(fromParam);
+} else {
+  fetch(APPS_SCRIPT_URL).then(r => r.json()).then(d => showVideo(d.video)).catch(() => showVideo(""));
+}
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const id = $("sid").value.trim(), name = $("sname").value.trim(), text = $("stext").value.trim();
+  if (!id) return say("err", "학번을 입력해주세요.");
+  if (!name) return say("err", "이름을 입력해주세요.");
+  if (!text) return say("err", "소감을 입력해주세요.");
+  $("send").disabled = true; say("info", "생각을 보내는 중이에요… ☁️");
+  try {
+    const r = await fetch(APPS_SCRIPT_URL, { method: "POST", body: JSON.stringify({ id, name, text, video: videoUrl }) });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || "");
+    say("ok", `${name} 학생의 생각이 선생님께 잘 전달됐어요! 💌`);
+    $("stext").value = "";
+  } catch (err) {
+    say("err", "보내지 못했어요. 잠시 뒤 다시 눌러 주세요. " + (err.message || ""));
+  } finally {
+    $("send").disabled = false;
+  }
+});
+</script>
+
+<!-- 오늘의 교실: 홈 버튼 -->
+<a href="../index.html" id="oc-home" title="오늘의 교실 홈으로" style="position:fixed;left:12px;bottom:12px;z-index:2147483647;background:#fff;color:#3b2f2a;border:1px solid #e6dccf;border-radius:999px;padding:8px 14px;font:600 13px/1 system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.12)">🏠 오늘의 교실</a>
+<style>@media print{#oc-home{display:none!important}}</style>
+</body>
+</html>

@@ -51,7 +51,7 @@ for src,slug,subj in INTROS:
     h=open(SRC+src,encoding="utf-8").read()
     open(OUT+f"apps/{slug}.html","w",encoding="utf-8").write(fix(h,slug))
     intros[subj]=f"apps/{slug}.html"
-links=[dict(title=t,url=u,subject=s,desc=d,external=True,icon=ICONS.get(t,'🔗')) for t,u,s,d in LINKS]
+links=[dict(title=t,url=u,subject=s,desc=d,external=u.startswith('http'),icon=ICONS.get(t,'🔗')) for t,u,s,d in LINKS]
 D=os.path.dirname(os.path.abspath(__file__))
 body=open(os.path.join(D,"index.body.html"),encoding="utf-8").read()
 featured=[dict(slug=sl,title=t,url=u,icon=ic,desc=d,tag=tg,thumb=th(sl),external=True) for sl,t,u,ic,d,tg in FEATURED]
